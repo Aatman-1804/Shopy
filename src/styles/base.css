@@ -1,0 +1,30 @@
+.shop-app {
+  --page: #f5f0e6;
+  --surface: #fffdf8;
+  --text: #302d27;
+  --muted: #71695e;
+  --border: #e4dacb;
+  --accent: #bd6447;
+  --green: #385342;
+
+  min-height: 100vh;
+  background: var(--page);
+  color: var(--text);
+}
+
+.shop-app[data-theme='dark'] {
+  --page: #222820;
+  --surface: #30382f;
+  --text: #f3eadc;
+  --muted: #c4b9a8;
+  --border: #4a5348;
+  --accent: #e18a68;
+  --green: #c2d0b6;
+}
+
+#root {
+  width: 100%;
+  max-width: none;
+  border: 0;
+  text-align: left;
+}
