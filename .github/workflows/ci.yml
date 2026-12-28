@@ -30,6 +30,10 @@ jobs:
           TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
           TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
         run: |
+          if [[ -z "$TEST_SUPABASE_URL" || -z "$TEST_SUPABASE_PUBLISHABLE_KEY" || -z "$TEST_USER_EMAIL" || -z "$TEST_USER_PASSWORD" ]]; then
+            echo "::error::Missing test Supabase or test-user Actions secrets."
+            exit 1
+          fi
           {
             printf 'VITE_SUPABASE_URL=%s\n' "$TEST_SUPABASE_URL"
             printf 'VITE_SUPABASE_PUBLISHABLE_KEY=%s\n' "$TEST_SUPABASE_PUBLISHABLE_KEY"

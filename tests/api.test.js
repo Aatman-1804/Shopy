@@ -33,6 +33,7 @@ const supabase = createClient(VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, 
 });
 
 let accessToken;
+let testUserId;
 
 function authHeader() {
   return { Authorization: `Bearer ${accessToken}` };
@@ -60,6 +61,7 @@ beforeAll(async () => {
   }
 
   accessToken = data.session.access_token;
+  testUserId = data.session.user.id;
 });
 
 beforeEach(async () => {
@@ -83,6 +85,32 @@ describe('API authentication', () => {
 });
 
 describe('Cart API', () => {
+  it('demonstrates that a user can tamper with their cart price directly', async () => {
+    await request(app)
+      .post('/api/cart/items')
+      .set(authHeader())
+      .send({ productId: 1, quantity: 1 })
+      .expect(200);
+
+    const { data, error } = await supabase
+      .from('cart_items')
+      .update({ price: 0.01 })
+      .eq('user_id', testUserId)
+      .eq('product_id', '1')
+      .select('price')
+      .single();
+
+    expect(error).toBeNull();
+    expect(data.price).toBe(0.01);
+
+    const placed = await request(app)
+      .post('/api/orders')
+      .set(authHeader())
+      .expect(201);
+
+    expect(placed.body.order.total).toBe(0.01);
+  });
+
   it('adds an item, changes its quantity, and removes it at zero', async () => {
     const added = await request(app)
       .post('/api/cart/items')
