@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Create test environment file
+        shell: bash
+        env:
+          TEST_SUPABASE_URL: ${{ secrets.TEST_SUPABASE_URL }}
+          TEST_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.TEST_SUPABASE_PUBLISHABLE_KEY }}
+          TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+          TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+        run: |
+          if [[ -z "$TEST_SUPABASE_URL" || -z "$TEST_SUPABASE_PUBLISHABLE_KEY" || -z "$TEST_USER_EMAIL" || -z "$TEST_USER_PASSWORD" ]]; then
+            echo "::error::Missing test Supabase or test-user Actions secrets."
+            exit 1
+          fi
+          {
+            printf 'VITE_SUPABASE_URL=%s\n' "$TEST_SUPABASE_URL"
+            printf 'VITE_SUPABASE_PUBLISHABLE_KEY=%s\n' "$TEST_SUPABASE_PUBLISHABLE_KEY"
+            printf 'TEST_USER_EMAIL=%s\n' "$TEST_USER_EMAIL"
+            printf 'TEST_USER_PASSWORD=%s\n' "$TEST_USER_PASSWORD"
+          } > .env.test.local
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Run Vitest tests
+        run: npm test
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright test
+        run: npm run test:e2e
+
+      - name: Build
+        run: npm run build
