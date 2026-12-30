@@ -1,6 +1,11 @@
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
-import { requestSchemas, validateRequest } from './validation.js';
+import {
+  requestSchemas,
+  productsQuery,
+  catalogProductParams,
+  validateRequest,
+} from './validation.js';
 import { getCatalogProduct } from './catalog.js';
 import { ApiError, errorHandler } from './errors.js';
 
@@ -32,6 +37,13 @@ function createSupabaseClient(accessToken) {
     },
   });
 }
+
+const catalogSupabase = createClient(supabaseUrl, supabaseKey, {
+  auth: {
+    autoRefreshToken: false,
+    persistSession: false,
+  },
+});
 
 async function requireSupabaseUser(req, res, next) {
   const authorization = req.get('authorization') ?? '';
@@ -422,3 +434,19 @@ app.use('/api', (req, res, next) => {
 app.use(errorHandler);
 
 export default app;
+
+let query = catalogSupabase
+  .from('products')
+  .select(
+    'id, title, description, price, category_slug, thumbnail, images, rating, stock, discount_percentage',
+    { count: 'exact' }
+  );
+
+if (q) query = query.ilike('title', `%${q}%`);
+if (category.length) query = query.in('category_slug', category);
+
+const { data, count, error } = await query
+  .order(column, { ascending })
+  .range(start, start + limit - 1);
+
+if (error) throw error;
